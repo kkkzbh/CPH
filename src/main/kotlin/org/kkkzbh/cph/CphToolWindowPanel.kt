@@ -232,6 +232,7 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
     private var applyingShortcutSettings = false
     private var applyingLanguageSettings = false
     private var applyingWorkingDirectorySettings = false
+    private var applyingExecutableOutputSettings = false
     private var tabScrollPaneHeightListenerInstalled = false
     private var activeRunButton: ActiveRunButton? = null
     private var runSpinnerIndex = 0
@@ -312,6 +313,8 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
     private val compileOptionsField = JBTextField()
     private val singleFileWorkingDirectoryField = JBTextField()
     private val singleFileWorkingDirectoryChooserButton = JButton(AllIcons.Nodes.Folder)
+    private val executableOutputDirectoryField = JBTextField()
+    private val executableOutputDirectoryChooserButton = JButton(AllIcons.Nodes.Folder)
     private val runAllShortcutField = CphShortcutTextField()
     private val runSelectedCaseShortcutField = CphShortcutTextField()
     private val debugSelectedCaseShortcutField = CphShortcutTextField()
@@ -391,6 +394,7 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
         configureTitleActionButton(actualToExpectedButton, TITLE_SET_EXPECTED_BUTTON_WIDTH)
         configureVerdictLabel()
         configureWorkingDirectoryChooserButton()
+        configureFolderChooserButton(executableOutputDirectoryChooserButton)
 
         enableCphButton.addActionListener { enableCphForProject() }
         runAllButton.addActionListener { runAllCases() }
@@ -432,6 +436,12 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
             private fun persist() {
                 persistSingleFileWorkingDirectory()
             }
+        })
+        executableOutputDirectoryChooserButton.addActionListener { chooseExecutableOutputDirectory() }
+        executableOutputDirectoryField.document.addDocumentListener(object : DocumentListener {
+            override fun insertUpdate(e: DocumentEvent) = persistExecutableOutputDirectory()
+            override fun removeUpdate(e: DocumentEvent) = persistExecutableOutputDirectory()
+            override fun changedUpdate(e: DocumentEvent) = persistExecutableOutputDirectory()
         })
         ignoreTrailingWhitespace.addActionListener {
             currentTargetCases.ignoreTrailingWhitespace = ignoreTrailingWhitespace.isSelected
@@ -662,6 +672,8 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
         singleFileModeEnabled.toolTipText = text.singleFileTooltip
         singleFileWorkingDirectoryField.toolTipText = text.workingDirectoryTooltip
         singleFileWorkingDirectoryChooserButton.toolTipText = text.chooseWorkingDirectoryTooltip
+        executableOutputDirectoryField.toolTipText = text.executableOutputDirectoryTooltip
+        executableOutputDirectoryChooserButton.toolTipText = text.chooseExecutableOutputDirectoryTooltip
         listOf(runAllShortcutField, runSelectedCaseShortcutField, debugSelectedCaseShortcutField, submitShortcutField)
             .forEach { it.refreshLocalizedText() }
         applyingLanguageSettings = true
@@ -1418,17 +1430,19 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
         return Rectangle(minX, minY, maxX - minX + 1, maxY - minY + 1)
     }
 
-    private fun configureWorkingDirectoryChooserButton() {
-        singleFileWorkingDirectoryChooserButton.foreground = theme.text
-        singleFileWorkingDirectoryChooserButton.background = theme.surface
-        singleFileWorkingDirectoryChooserButton.isOpaque = false
-        singleFileWorkingDirectoryChooserButton.isContentAreaFilled = false
-        singleFileWorkingDirectoryChooserButton.isBorderPainted = false
-        singleFileWorkingDirectoryChooserButton.isFocusPainted = false
-        singleFileWorkingDirectoryChooserButton.border = EmptyBorder(0, 6, 0, 0)
-        singleFileWorkingDirectoryChooserButton.preferredSize = Dimension(30, 28)
-        singleFileWorkingDirectoryChooserButton.minimumSize = singleFileWorkingDirectoryChooserButton.preferredSize
-        singleFileWorkingDirectoryChooserButton.maximumSize = singleFileWorkingDirectoryChooserButton.preferredSize
+    private fun configureWorkingDirectoryChooserButton() = configureFolderChooserButton(singleFileWorkingDirectoryChooserButton)
+
+    private fun configureFolderChooserButton(button: JButton) {
+        button.foreground = theme.text
+        button.background = theme.surface
+        button.isOpaque = false
+        button.isContentAreaFilled = false
+        button.isBorderPainted = false
+        button.isFocusPainted = false
+        button.border = EmptyBorder(0, 6, 0, 0)
+        button.preferredSize = Dimension(30, 28)
+        button.minimumSize = button.preferredSize
+        button.maximumSize = button.preferredSize
     }
 
     private fun configureTitleActionButton(button: JButton, minWidth: Int) {
@@ -1628,6 +1642,9 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
         singleFileWorkingDirectoryField.foreground = theme.text
         singleFileWorkingDirectoryField.caretColor = theme.text
         singleFileWorkingDirectoryField.emptyText.text = CPH_DEFAULT_SINGLE_FILE_WORKING_DIRECTORY
+        executableOutputDirectoryField.background = theme.editor
+        executableOutputDirectoryField.foreground = theme.text
+        executableOutputDirectoryField.caretColor = theme.text
         settingsGrid.isFocusable = true
         settingsGrid.background = theme.panel
         settingsGrid.border = EmptyBorder(12, 0, 0, 0)
@@ -1657,6 +1674,7 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
         settingsGrid.add(Box.createVerticalStrut(14))
         settingsGrid.add(settingsSection(text.compileAndRun) {
             settingRow(text.workingDirectory, singleFileWorkingDirectoryControl())
+            settingRow(text.executableOutputDirectory, folderFieldControl(executableOutputDirectoryField, executableOutputDirectoryChooserButton))
             settingRow(text.timeLimits, shortSpinnerControl(timeoutSpinner, "ms"))
             settingRow("", parallelCaseRunControl())
             settingRow("", gccBitsPchControl())
@@ -2409,6 +2427,30 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
         CphSingleFileModeService.getInstance(project).syncForCurrentFile(force = true)
     }
 
+    private fun persistExecutableOutputDirectory() {
+        if (applyingTargetSettings || applyingExecutableOutputSettings) return
+        val normalized = CphStateService.normalizeExecutableOutputDirectory(executableOutputDirectoryField.text)
+        if (stateService.getState().executableOutputDirectory == normalized) return
+        stateService.updateState { executableOutputDirectory = normalized }
+    }
+
+    private fun setExecutableOutputDirectoryText(value: String) {
+        applyingExecutableOutputSettings = true
+        try {
+            executableOutputDirectoryField.text = value
+        } finally {
+            applyingExecutableOutputSettings = false
+        }
+    }
+
+    private fun chooseExecutableOutputDirectory() {
+        val descriptor = FileChooserDescriptorFactory.createSingleFolderDescriptor()
+            .withTitle(CphText.current().chooseExecutableOutputDirectory)
+        val selected = FileChooser.chooseFile(descriptor, project, null) ?: return
+        setExecutableOutputDirectoryText(displayWorkingDirectoryPath(selected.path))
+        persistExecutableOutputDirectory()
+    }
+
     private fun setSingleFileWorkingDirectoryText(value: String) {
         applyingWorkingDirectorySettings = true
         try {
@@ -2580,12 +2622,15 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
         }
     }
 
-    private fun singleFileWorkingDirectoryControl(): JComponent {
+    private fun singleFileWorkingDirectoryControl(): JComponent =
+        folderFieldControl(singleFileWorkingDirectoryField, singleFileWorkingDirectoryChooserButton)
+
+    private fun folderFieldControl(field: JComponent, chooserButton: JButton): JComponent {
         return JPanel(BorderLayout(6, 0)).also {
             it.background = theme.surface
             it.isOpaque = false
-            it.add(singleFileWorkingDirectoryField, BorderLayout.CENTER)
-            it.add(singleFileWorkingDirectoryChooserButton, BorderLayout.EAST)
+            it.add(field, BorderLayout.CENTER)
+            it.add(chooserButton, BorderLayout.EAST)
         }
     }
 
@@ -3131,6 +3176,7 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
             timeoutSpinner.value = currentTargetCases.timeoutMillis.toInt()
             singleFileModeEnabled.isSelected = stateService.getState().singleFileModeEnabled
             setSingleFileWorkingDirectoryText(stateService.getState().singleFileWorkingDirectory)
+            setExecutableOutputDirectoryText(stateService.getState().executableOutputDirectory)
             editorFontSizeSpinner.value = stateService.getState().ui.editorFontSize
             noExpectedModeEnabled.isSelected = stateService.getState().ui.noExpectedModeEnabled
             showStderrEnabled.isSelected = stateService.getState().ui.showStderrEnabled
@@ -3973,6 +4019,8 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
         compileOptionsField.isEnabled = !running
         singleFileWorkingDirectoryField.isEnabled = !running
         singleFileWorkingDirectoryChooserButton.isEnabled = !running
+        executableOutputDirectoryField.isEnabled = !running
+        executableOutputDirectoryChooserButton.isEnabled = !running
         refreshToolbarIconButton(resetCasesButton, theme.text)
         refreshSettingsHelpButton()
         refreshSettingsTabButtons()

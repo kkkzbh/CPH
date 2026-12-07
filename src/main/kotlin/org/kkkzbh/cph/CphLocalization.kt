@@ -76,6 +76,7 @@ internal class CphUiTexts(private val language: CphUiLanguage) {
         """.trimIndent()
     }
     val workingDirectory = if (zh) "工作目录配置:" else "Working directory:"
+    val executableOutputDirectory = if (zh) "可执行文件输出:" else "Executable output:"
     val timeLimits = if (zh) "时间限制:" else "Time limit:"
     val cppStandard = if (zh) "C++ 标准:" else "C++ standard:"
     val compileOptions = if (zh) "编译选项:" else "Compile options:"
@@ -129,6 +130,7 @@ internal class CphUiTexts(private val language: CphUiLanguage) {
     val run = if (zh) "运行" else "Run"
     val debug = if (zh) "调试" else "Debug"
     val chooseWorkingDirectory = if (zh) "选择工作目录" else "Choose Working Directory"
+    val chooseExecutableOutputDirectory = if (zh) "选择可执行文件输出目录" else "Choose Executable Output Directory"
     val dragToResize = if (zh) "拖拽调整大小" else "Drag to resize"
     val addCase = if (zh) "新增样例" else "Add case"
     val deleteCase = if (zh) "删除样例" else "Delete case"
@@ -146,6 +148,22 @@ internal class CphUiTexts(private val language: CphUiLanguage) {
     }
     val workingDirectoryTooltip = if (zh) "CPH 管理的 C/C++ File 运行目标工作目录" else "Working directory for CPH-managed C/C++ File run targets"
     val chooseWorkingDirectoryTooltip = if (zh) "选择工作目录" else "Choose working directory"
+    val executableOutputDirectoryTooltip = if (zh) {
+        """
+        编译成功后，将 C/C++ File 运行目标的可执行文件复制到此目录，文件名与源文件相同
+        相对路径基于项目根目录；${'$'}FileDir${'$'} 表示源文件所在目录；留空则不复制
+        """.trimIndent()
+    } else {
+        """
+        After a successful build, copies the C/C++ File run target's executable to this directory, named after the source file.
+        Relative paths start at the project root; ${'$'}FileDir${'$'} is the source file's directory; leave empty to skip copying.
+        """.trimIndent()
+    }
+    val chooseExecutableOutputDirectoryTooltip = if (zh) "选择可执行文件输出目录" else "Choose executable output directory"
+    val executableExportFailedTitle = if (zh) "可执行文件复制失败" else "Executable copy failed"
+    fun executableExportFailed(path: String, message: String): String {
+        return if (zh) "未能更新 $path：$message" else "Could not update $path: $message"
+    }
     val defaultThemeEnabled = if (zh) "默认主题已启用" else "Default theme is enabled"
     val enableDefaultTheme = if (zh) "启用默认主题" else "Enable default theme"
     val aveMujicaThemeEnabled = if (zh) "Ave Mujica 主题已启用" else "Ave Mujica theme is enabled"

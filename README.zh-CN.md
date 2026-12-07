@@ -35,6 +35,8 @@ CPH Target Runner 是一个面向 CLion 的 C++ 竞赛刷题插件。它把样�
 
 常用配置都在 `Settings / Tools / CPH Target Runner` 中，包括工作目录、C++ 标准、编译选项、输出比较方式和快捷键。
 
+每次编译成功后，CPH 会把可执行文件复制到「可执行文件输出」目录（默认 `.cph/bin/`），文件名与源文件相同，例如 `sol.cpp` 对应 `.cph/bin/sol`（Windows 下为 `sol.exe`），方便对拍脚本以固定路径调用。设置为 `$FileDir$` 时输出到源文件所在目录，留空则不复制。
+
 ## 标准库模块与万能头加速
 
 单文件 GCC 编译会根据实际编译器和语言标准自动配置标准库模块：GCC 16 及以上、C++20 及以上且安装了 libstdc++ 模块源文件时，可直接使用 `import std;` 或 `import std.compat;`，CPH 样例运行与 CLion 原生运行／调试均会在构建前准备模块。首次准备会生成缓存，后续相同配置复用。CPH 同步 `import std` 的编辑器解析配置，并在编译配置变化时刷新标准库分析缓存。

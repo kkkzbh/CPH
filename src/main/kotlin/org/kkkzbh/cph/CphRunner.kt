@@ -8,6 +8,7 @@ import com.intellij.execution.BeforeRunTaskProvider
 import com.intellij.execution.InputRedirectAware
 import com.intellij.execution.ProgramRunnerUtil
 import com.intellij.execution.configurations.GeneralCommandLine
+import com.intellij.execution.configurations.RunConfiguration
 import com.intellij.execution.executors.DefaultDebugExecutor
 import com.intellij.execution.executors.DefaultRunExecutor
 import com.intellij.execution.runners.ExecutionEnvironment
@@ -257,7 +258,10 @@ internal class CphRunner(
                 environment = context.environment,
                 startedAt = setupStartedAt,
             )) {
-                is CppFileCommandLineResolution.Ready -> resolution.commandLine
+                is CppFileCommandLineResolution.Ready -> {
+                    CphExecutableExportService.getInstance(project).export(settings.configuration, resolution.executable)
+                    resolution.commandLine
+                }
                 is CppFileCommandLineResolution.Failed -> return CphRunPreparation.Failed(resolution.result)
             }
             val commandLineResolveMillis = elapsedMillis(commandLineStartedAt)
@@ -442,7 +446,7 @@ internal class CphRunner(
     }
 
     private sealed class CppFileCommandLineResolution {
-        data class Ready(val commandLine: GeneralCommandLine) : CppFileCommandLineResolution()
+        data class Ready(val commandLine: GeneralCommandLine, val executable: File) : CppFileCommandLineResolution()
         data class Failed(val result: CphCaseResult) : CppFileCommandLineResolution()
     }
 
@@ -678,7 +682,7 @@ internal class CphRunner(
         startedAt: Long,
     ): CppFileCommandLineResolution {
         return try {
-            CppFileCommandLineResolution.Ready(resolveCppFileCommandLine(settings, executor, environment))
+            resolveCppFileCommandLine(settings, executor, environment)
         } catch (e: CppFileExecutableNotReadyException) {
             log.warn(
                 "CPH C/C++ File executable is missing after build for '${settings.name}', retrying once: " +
@@ -692,7 +696,7 @@ internal class CphRunner(
             val rebuildResult = buildCppFileTarget(settings, environment, startedAt, force = true)
             if (rebuildResult.error != null) return CppFileCommandLineResolution.Failed(rebuildResult.error)
 
-            CppFileCommandLineResolution.Ready(resolveCppFileCommandLine(settings, executor, environment))
+            resolveCppFileCommandLine(settings, executor, environment)
         }
     }
 
@@ -740,7 +744,7 @@ internal class CphRunner(
         settings: com.intellij.execution.RunnerAndConfigurationSettings,
         executor: Executor,
         environment: ExecutionEnvironment,
-    ): GeneralCommandLine {
+    ): CppFileCommandLineResolution.Ready {
         val configuration = settings.configuration
         val state = configuration.getState(executor, environment)
             ?: throw ExecutionException("Cannot create CLion run state for C/C++ File configuration '${settings.name}'.")
@@ -761,31 +765,19 @@ internal class CphRunner(
         val createCommandLine = findMethodInHierarchy(launcher.javaClass, "createCommandLine", 5)
             ?: throw ExecutionException("Cannot create CLion command line for C/C++ File configuration '${settings.name}'.")
         createCommandLine.isAccessible = true
-        return invokeReflective(createCommandLine, launcher, state, runFile, cppEnvironment, false, false) as? GeneralCommandLine
+        val commandLine = invokeReflective(createCommandLine, launcher, state, runFile, cppEnvironment, false, false) as? GeneralCommandLine
             ?: throw ExecutionException("CLion C/C++ File launcher returned an invalid command line for '${settings.name}'.")
+        return CppFileCommandLineResolution.Ready(commandLine, runFile)
     }
 
     private fun resolveCppFileExecutable(
         settings: com.intellij.execution.RunnerAndConfigurationSettings,
         executor: Executor,
         environment: ExecutionEnvironment,
-    ): File {
-        val state = settings.configuration.getState(executor, environment)
-            ?: throw ExecutionException("Cannot create CLion run state for C/C++ File configuration '${settings.name}'.")
-        val launcher = cppFileLauncher(state)
-            ?: throw ExecutionException("Cannot access CLion C/C++ File launcher for '${settings.name}'.")
-        val runFileAndEnvironment = launcher.javaClass.methods.firstOrNull {
-            it.name == "getRunFileAndEnvironment" && it.parameterCount == 0
-        }?.let { invokeReflective(it, launcher) }
-            ?: throw ExecutionException("Cannot resolve CLion C/C++ File executable for '${settings.name}'.")
-        return runFileFromPair(settings, runFileAndEnvironment)
-    }
+    ): File = resolveCppFileExecutable(settings.configuration, executor, environment)
 
-    private fun runFileFromPair(settings: com.intellij.execution.RunnerAndConfigurationSettings, pair: Any): File {
-        val runFile = pairComponent(pair, "component1") as? File
-            ?: throw ExecutionException("CLion C/C++ File launcher did not return an executable for '${settings.name}'.")
-        return resolveCppFileRunFile(runFile)
-    }
+    private fun runFileFromPair(settings: com.intellij.execution.RunnerAndConfigurationSettings, pair: Any): File =
+        runFileFromPair(settings.configuration, pair)
 
     private fun resolveCMakeLaunchPlan(
         settings: com.intellij.execution.RunnerAndConfigurationSettings,
@@ -967,34 +959,56 @@ internal class CphRunner(
         return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt)
     }
 
-    private fun invocationCause(error: Throwable): Throwable {
-        return if (error is InvocationTargetException && error.targetException != null) {
-            error.targetException
-        } else {
-            error
-        }
-    }
-
-    private fun pairComponent(pair: Any, componentName: String): Any? {
-        val component = pair.javaClass.methods.firstOrNull {
-            it.name == componentName && it.parameterCount == 0
-        } ?: throw ExecutionException("Cannot read CLion launcher result $componentName.")
-        return invokeReflective(component, pair)
-    }
-
-    private fun invokeReflective(method: Method, target: Any, vararg args: Any?): Any? {
-        return try {
-            method.invoke(target, *args)
-        } catch (e: InvocationTargetException) {
-            val cause = invocationCause(e)
-            if (cause is Exception) {
-                throw cause
-            }
-            throw ExecutionException(cause.message ?: cause.javaClass.simpleName)
-        }
-    }
-
     companion object {
+        private fun invocationCause(error: Throwable): Throwable {
+            return if (error is InvocationTargetException && error.targetException != null) {
+                error.targetException
+            } else {
+                error
+            }
+        }
+
+        private fun pairComponent(pair: Any, componentName: String): Any? {
+            val component = pair.javaClass.methods.firstOrNull {
+                it.name == componentName && it.parameterCount == 0
+            } ?: throw ExecutionException("Cannot read CLion launcher result $componentName.")
+            return invokeReflective(component, pair)
+        }
+
+        private fun invokeReflective(method: Method, target: Any, vararg args: Any?): Any? {
+            return try {
+                method.invoke(target, *args)
+            } catch (e: InvocationTargetException) {
+                val cause = invocationCause(e)
+                if (cause is Exception) {
+                    throw cause
+                }
+                throw ExecutionException(cause.message ?: cause.javaClass.simpleName)
+            }
+        }
+
+        internal fun resolveCppFileExecutable(
+            configuration: RunConfiguration,
+            executor: Executor,
+            environment: ExecutionEnvironment,
+        ): File {
+            val state = configuration.getState(executor, environment)
+                ?: throw ExecutionException("Cannot create CLion run state for C/C++ File configuration '${configuration.name}'.")
+            val launcher = cppFileLauncher(state)
+                ?: throw ExecutionException("Cannot access CLion C/C++ File launcher for '${configuration.name}'.")
+            val runFileAndEnvironment = launcher.javaClass.methods.firstOrNull {
+                it.name == "getRunFileAndEnvironment" && it.parameterCount == 0
+            }?.let { invokeReflective(it, launcher) }
+                ?: throw ExecutionException("Cannot resolve CLion C/C++ File executable for '${configuration.name}'.")
+            return runFileFromPair(configuration, runFileAndEnvironment)
+        }
+
+        private fun runFileFromPair(configuration: RunConfiguration, pair: Any): File {
+            val runFile = pairComponent(pair, "component1") as? File
+                ?: throw ExecutionException("CLion C/C++ File launcher did not return an executable for '${configuration.name}'.")
+            return resolveCppFileRunFile(runFile)
+        }
+
         internal fun cppFileLauncher(state: Any): Any? {
             if (isCppFileLauncher(state)) return state
 

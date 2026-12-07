@@ -21,6 +21,7 @@ internal const val CPH_DEFAULT_EDITOR_FONT_SIZE = 17
 internal const val CPH_MIN_EDITOR_FONT_SIZE = 10
 internal const val CPH_MAX_EDITOR_FONT_SIZE = 28
 internal const val CPH_DEFAULT_SINGLE_FILE_WORKING_DIRECTORY = ".cph/"
+internal const val CPH_DEFAULT_EXECUTABLE_OUTPUT_DIRECTORY = ".cph/bin/"
 
 enum class CphVerdict {
     NOT_RUN,
@@ -93,6 +94,7 @@ data class CphState(
     var ui: CphUiState = CphUiState(),
     var singleFileModeEnabled: Boolean = true,
     var singleFileWorkingDirectory: String = CPH_DEFAULT_SINGLE_FILE_WORKING_DIRECTORY,
+    var executableOutputDirectory: String = CPH_DEFAULT_EXECUTABLE_OUTPUT_DIRECTORY,
 )
 
 internal interface CphCasesChangedListener {
@@ -123,6 +125,7 @@ class CphStateService : PersistentStateComponentWithModificationTracker<CphState
         state.ui.outputSplitRatio = clampOutputSplitRatio(state.ui.outputSplitRatio)
         state.ui.editorFontSize = clampEditorFontSize(state.ui.editorFontSize)
         state.singleFileWorkingDirectory = normalizeSingleFileWorkingDirectory(state.singleFileWorkingDirectory)
+        state.executableOutputDirectory = normalizeExecutableOutputDirectory(state.executableOutputDirectory)
         this.state = state
     }
 
@@ -166,5 +169,7 @@ class CphStateService : PersistentStateComponentWithModificationTracker<CphState
         fun normalizeSingleFileWorkingDirectory(path: String?): String {
             return path?.trim()?.takeIf { it.isNotBlank() } ?: CPH_DEFAULT_SINGLE_FILE_WORKING_DIRECTORY
         }
+
+        fun normalizeExecutableOutputDirectory(path: String?): String = path?.trim().orEmpty()
     }
 }

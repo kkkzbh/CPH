@@ -49,6 +49,7 @@
         <projectService serviceImplementation="org.kkkzbh.cph.CphCppFilePreparationService" />
         <stepsBeforeRunProvider implementation="org.kkkzbh.cph.CphCppFilePreparationProvider" order="first" />
         <projectService serviceImplementation="org.kkkzbh.cph.CphBuildOutputService" />
+        <projectService serviceImplementation="org.kkkzbh.cph.CphExecutableExportService" />
         <applicationService serviceImplementation="org.kkkzbh.cph.CphPluginSettings" />
         <applicationService serviceImplementation="org.kkkzbh.cph.CphThemeAssetService" />
         <applicationService serviceImplementation="org.kkkzbh.cph.CphShortcutSettings" />
@@ -69,6 +70,11 @@
                     factoryClass="org.kkkzbh.cph.CphToolWindowFactory"
                     canCloseContents="false" />
     </extensions>
+
+    <projectListeners>
+        <listener class="org.kkkzbh.cph.CphExecutableExportExecutionListener"
+                  topic="com.intellij.execution.ExecutionListener" />
+    </projectListeners>
 
     <actions>
         <action id="cph.submit"

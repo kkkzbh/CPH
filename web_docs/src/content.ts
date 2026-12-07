@@ -23,7 +23,8 @@ export const docPages: DocPage[] = [
 
 对 CMake 不熟悉时，推荐使用纯单文件模式，行为与 VS Code CPH 一致。
 
-- 工作目录配置：cpp 生成的 .exe 存放目录，相对路径起始为项目工作目录。
+- 工作目录配置：程序运行时的工作目录，相对路径起始为项目根目录。
+- 可执行文件输出：编译成功后把可执行文件复制到此目录，默认 \`.cph/bin/\`，详见下方「固定可执行文件路径」。
 - C++ 标准：配置后会覆盖 CLion 自身的配置，全局生效。
 - Compile options：可配置一些编译选项，覆盖 CLion 自身配置，全局生效。
 
@@ -34,6 +35,37 @@ export const docPages: DocPage[] = [
 不同的 CLion Target，CPH 测试数据独立。在单文件模式下，一个 cpp 文件即一个 CLion Target，每打开一个 cpp 文件，将自动为你切换至对应的 CLion Target。
 
 ![CPH 单文件模式自动切换 Target](/assets/quick-start-single-file-target.png)
+
+## 固定可执行文件路径
+
+CLion 编译单文件时，可执行文件放在 CLion 内部的构建目录中，路径不固定。CPH 会在每次编译成功后，把可执行文件复制到「可执行文件输出」指定的目录，文件名与源文件相同（Windows 下带 \`.exe\`）。CPH 运行样例、CPH 调试以及 CLion 原生 Run/Debug 编译后都会更新。
+
+| 设置值 | \`contest/A/sol.cpp\` 的输出位置 |
+| --- | --- |
+| \`.cph/bin/\`（默认） | \`<项目根目录>/.cph/bin/sol\` |
+| 绝对路径，如 \`D:/duipai\` | \`D:/duipai/sol\` |
+| \`$FileDir$\` | \`contest/A/sol\`，与源文件同目录 |
+| \`$FileDir$/bin\` | \`contest/A/bin/sol\` |
+| 留空 | 不复制 |
+
+统一目录下，不同文件夹中的同名源文件会输出到同一个文件，以最后一次编译为准；需要区分时使用 \`$FileDir$\`。
+
+这样对拍脚本可以直接引用固定路径，例如：
+
+\`\`\`python
+import subprocess
+
+for i in range(1000):
+    data = subprocess.run([".cph/bin/gen", str(i)], capture_output=True, text=True).stdout
+    a = subprocess.run([".cph/bin/sol"], input=data, capture_output=True, text=True).stdout
+    b = subprocess.run([".cph/bin/brute"], input=data, capture_output=True, text=True).stdout
+    if a.split() != b.split():
+        print("WA on seed", i)
+        print(data)
+        break
+\`\`\`
+
+如果对拍脚本正在运行某个可执行文件导致无法覆盖，CPH 会提示该文件未更新，样例运行不受影响。
 `,
   },
   {
