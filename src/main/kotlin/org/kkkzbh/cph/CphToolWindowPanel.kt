@@ -1673,9 +1673,13 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
         })
         settingsGrid.add(Box.createVerticalStrut(14))
         settingsGrid.add(settingsSection(text.compileAndRun) {
-            settingRow(text.workingDirectory, singleFileWorkingDirectoryControl())
-            settingRow(text.executableOutputDirectory, folderFieldControl(executableOutputDirectoryField, executableOutputDirectoryChooserButton))
-            settingRow(text.timeLimits, shortSpinnerControl(timeoutSpinner, "ms"))
+            settingRow(text.workingDirectory, singleFileWorkingDirectoryControl(), singleFileWorkingDirectoryField)
+            settingRow(
+                text.executableOutputDirectory,
+                folderFieldControl(executableOutputDirectoryField, executableOutputDirectoryChooserButton),
+                executableOutputDirectoryField,
+            )
+            settingRow(text.timeLimits, shortSpinnerControl(timeoutSpinner, "ms"), timeoutSpinner)
             settingRow("", parallelCaseRunControl())
             settingRow("", gccBitsPchControl())
             settingRow(text.cppStandard, cppStandardCombo)
@@ -1691,7 +1695,7 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
             settingCheckBoxRow(outputSplitEnabled)
             settingCheckBoxRow(showStderrEnabled)
             settingCheckBoxRow(compactCaseTabsEnabled)
-            settingRow(text.displayFontSize, shortSpinnerControl(editorFontSizeSpinner))
+            settingRow(text.displayFontSize, shortSpinnerControl(editorFontSizeSpinner), editorFontSizeSpinner)
         })
         if (isCodeforcesSubmitPluginEnabled()) {
             settingsGrid.add(Box.createVerticalStrut(14))
@@ -2550,11 +2554,16 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
         }
     }
 
-    private fun JPanel.settingRow(label: String, component: JComponent) {
+    /** [input] is the control inside [component] that the label names, when [component] wraps it. */
+    private fun JPanel.settingRow(label: String, component: JComponent, input: JComponent = component) {
         val row = nextSettingRow()
-        add(settingLabel(label), settingConstraints(row, 0, weightx = 0.0))
+        add(settingLabel(label).also { if (label.isNotBlank()) it.labelFor = labelTarget(input) }, settingConstraints(row, 0, weightx = 0.0))
         add(component, settingConstraints(row, 1, weightx = 1.0))
     }
+
+    /** A spinner takes the focus in its text field, so that field carries the label's name. */
+    private fun labelTarget(input: JComponent): JComponent =
+        ((input as? JSpinner)?.editor as? JSpinner.DefaultEditor)?.textField ?: input
 
     private fun JPanel.settingCheckBoxRow(checkBox: JCheckBox) {
         val row = nextSettingRow()
