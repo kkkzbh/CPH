@@ -6,6 +6,10 @@
         A CLion competitive-programming tool that manages sample cases for each target or single file, lets you run and compare outputs quickly, configure compiler options and shortcuts, and submit solutions to Codeforces from the active editor file.
     ]]></description>
     <change-notes><![CDATA[
+        <h3>1.2.11</h3>
+        <ul>
+          <li>新增“可执行文件名”设置：可为复制出的可执行文件指定固定名称（如 <code>main</code>），对拍脚本不必随题目修改。Windows 下自动补全 <code>.exe</code>，其他系统按填写的名称使用；留空则与源文件同名。</li>
+        </ul>
         <h3>1.2.10</h3>
         <ul>
           <li>新增“可执行文件输出”设置：C/C++ File 运行目标编译成功后（包括 CLion 自带的运行与调试），将可执行文件复制到固定目录并以源文件命名，方便对拍脚本等外部程序调用。默认 <code>.cph/bin/</code>，支持 <code>$FileDir$</code>，留空则不复制。</li>
