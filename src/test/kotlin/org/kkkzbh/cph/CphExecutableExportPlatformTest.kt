@@ -78,8 +78,16 @@ class CphExecutableExportPlatformTest : HeavyPlatformTestCase() {
         assertTrue("missing ${besideSource.path}", besideSource.isFile)
         println("CPH-EXPORT-VERIFY file-dir -> ${besideSource.path}")
 
-        // 4) Empty setting disables copying.
-        CphStateService.getInstance(project).updateState { executableOutputDirectory = "" }
+        // 4) A fixed executable name replaces the source file's name.
+        CphStateService.getInstance(project).updateState { executableFileName = "main" }
+        prepare(identity)
+        val fixedName = File(directory, "bin/main")
+        assertTrue("missing ${fixedName.path}", fixedName.isFile)
+        assertEquals("3", runProgram(fixedName, "1 2\n"))
+        println("CPH-EXPORT-VERIFY fixed-name -> ${fixedName.path}")
+
+        // 5) Empty setting disables copying.
+        CphStateService.getInstance(project).updateState { executableOutputDirectory = ""; executableFileName = "" }
         assertTrue(besideSource.delete())
         prepare(identity)
         assertFalse(besideSource.exists())

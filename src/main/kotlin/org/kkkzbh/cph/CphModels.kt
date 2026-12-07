@@ -95,6 +95,7 @@ data class CphState(
     var singleFileModeEnabled: Boolean = true,
     var singleFileWorkingDirectory: String = CPH_DEFAULT_SINGLE_FILE_WORKING_DIRECTORY,
     var executableOutputDirectory: String = CPH_DEFAULT_EXECUTABLE_OUTPUT_DIRECTORY,
+    var executableFileName: String = "",
 )
 
 internal interface CphCasesChangedListener {
@@ -126,6 +127,7 @@ class CphStateService : PersistentStateComponentWithModificationTracker<CphState
         state.ui.editorFontSize = clampEditorFontSize(state.ui.editorFontSize)
         state.singleFileWorkingDirectory = normalizeSingleFileWorkingDirectory(state.singleFileWorkingDirectory)
         state.executableOutputDirectory = normalizeExecutableOutputDirectory(state.executableOutputDirectory)
+        state.executableFileName = normalizeExecutableFileName(state.executableFileName)
         this.state = state
     }
 
@@ -171,5 +173,7 @@ class CphStateService : PersistentStateComponentWithModificationTracker<CphState
         }
 
         fun normalizeExecutableOutputDirectory(path: String?): String = path?.trim().orEmpty()
+
+        fun normalizeExecutableFileName(name: String?): String = name?.trim().orEmpty()
     }
 }

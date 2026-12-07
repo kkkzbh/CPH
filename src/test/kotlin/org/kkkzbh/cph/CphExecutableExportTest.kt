@@ -64,6 +64,38 @@ class CphExecutableExportTest {
     }
 
     @Test
+    fun fixedNameReplacesTheSourceName() {
+        assertEquals(
+            File("/work/project/.cph/bin/main"),
+            CphExecutableExport.resolveTarget(project.path, ".cph/bin", source, builtElf, " main "),
+        )
+        assertEquals(
+            File("/work/project/.cph/bin/main.exe"),
+            CphExecutableExport.resolveTarget(project.path, ".cph/bin", source, builtExe, "main"),
+        )
+        assertEquals(
+            File("/work/project/.cph/bin/sol"),
+            CphExecutableExport.resolveTarget(project.path, ".cph/bin", source, builtElf, "  "),
+        )
+    }
+
+    @Test
+    fun fixedNameKeepsAnExtensionTheUserWrote() {
+        assertEquals("main.out", CphExecutableExport.targetFileName("main.out", source, builtElf))
+        assertEquals("main.exe", CphExecutableExport.targetFileName("main.exe", source, builtElf))
+        assertEquals("main.exe", CphExecutableExport.targetFileName("main.exe", source, builtExe))
+        assertEquals("MAIN.EXE", CphExecutableExport.targetFileName("MAIN.EXE", source, builtExe))
+        assertEquals("main.out.exe", CphExecutableExport.targetFileName("main.out", source, builtExe))
+    }
+
+    @Test
+    fun fixedNameWithAPathIsSkipped() {
+        for (name in listOf("bin/main", "bin\\main", ".", "..")) {
+            assertNull(name, CphExecutableExport.resolveTarget(project.path, ".cph/bin", source, builtElf, name))
+        }
+    }
+
+    @Test
     fun relativeSettingWithoutProjectRootIsSkipped() {
         assertNull(CphExecutableExport.resolveTarget(null, ".cph/bin", source, builtElf))
     }
@@ -141,5 +173,9 @@ class CphExecutableExportTest {
 
         service.loadState(CphState(executableOutputDirectory = " out/bin "))
         assertEquals("out/bin", service.getState().executableOutputDirectory)
+
+        assertEquals("", CphState().executableFileName)
+        service.loadState(CphState(executableFileName = " main "))
+        assertEquals("main", service.getState().executableFileName)
     }
 }

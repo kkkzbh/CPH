@@ -315,6 +315,7 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
     private val singleFileWorkingDirectoryChooserButton = JButton(AllIcons.Nodes.Folder)
     private val executableOutputDirectoryField = JBTextField()
     private val executableOutputDirectoryChooserButton = JButton(AllIcons.Nodes.Folder)
+    private val executableFileNameField = JBTextField()
     private val runAllShortcutField = CphShortcutTextField()
     private val runSelectedCaseShortcutField = CphShortcutTextField()
     private val debugSelectedCaseShortcutField = CphShortcutTextField()
@@ -442,6 +443,11 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
             override fun insertUpdate(e: DocumentEvent) = persistExecutableOutputDirectory()
             override fun removeUpdate(e: DocumentEvent) = persistExecutableOutputDirectory()
             override fun changedUpdate(e: DocumentEvent) = persistExecutableOutputDirectory()
+        })
+        executableFileNameField.document.addDocumentListener(object : DocumentListener {
+            override fun insertUpdate(e: DocumentEvent) = persistExecutableFileName()
+            override fun removeUpdate(e: DocumentEvent) = persistExecutableFileName()
+            override fun changedUpdate(e: DocumentEvent) = persistExecutableFileName()
         })
         ignoreTrailingWhitespace.addActionListener {
             currentTargetCases.ignoreTrailingWhitespace = ignoreTrailingWhitespace.isSelected
@@ -674,6 +680,8 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
         singleFileWorkingDirectoryChooserButton.toolTipText = text.chooseWorkingDirectoryTooltip
         executableOutputDirectoryField.toolTipText = text.executableOutputDirectoryTooltip
         executableOutputDirectoryChooserButton.toolTipText = text.chooseExecutableOutputDirectoryTooltip
+        executableFileNameField.toolTipText = text.executableFileNameTooltip
+        executableFileNameField.emptyText.text = text.executableFileNamePlaceholder
         listOf(runAllShortcutField, runSelectedCaseShortcutField, debugSelectedCaseShortcutField, submitShortcutField)
             .forEach { it.refreshLocalizedText() }
         applyingLanguageSettings = true
@@ -1645,6 +1653,9 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
         executableOutputDirectoryField.background = theme.editor
         executableOutputDirectoryField.foreground = theme.text
         executableOutputDirectoryField.caretColor = theme.text
+        executableFileNameField.background = theme.editor
+        executableFileNameField.foreground = theme.text
+        executableFileNameField.caretColor = theme.text
         settingsGrid.isFocusable = true
         settingsGrid.background = theme.panel
         settingsGrid.border = EmptyBorder(12, 0, 0, 0)
@@ -1679,6 +1690,7 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
                 folderFieldControl(executableOutputDirectoryField, executableOutputDirectoryChooserButton),
                 executableOutputDirectoryField,
             )
+            settingRow(text.executableFileName, executableFileNameField)
             settingRow(text.timeLimits, shortSpinnerControl(timeoutSpinner, "ms"), timeoutSpinner)
             settingRow("", parallelCaseRunControl())
             settingRow("", gccBitsPchControl())
@@ -2438,6 +2450,22 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
         stateService.updateState { executableOutputDirectory = normalized }
     }
 
+    private fun persistExecutableFileName() {
+        if (applyingTargetSettings || applyingExecutableOutputSettings) return
+        val normalized = CphStateService.normalizeExecutableFileName(executableFileNameField.text)
+        if (stateService.getState().executableFileName == normalized) return
+        stateService.updateState { executableFileName = normalized }
+    }
+
+    private fun setExecutableFileNameText(value: String) {
+        applyingExecutableOutputSettings = true
+        try {
+            executableFileNameField.text = value
+        } finally {
+            applyingExecutableOutputSettings = false
+        }
+    }
+
     private fun setExecutableOutputDirectoryText(value: String) {
         applyingExecutableOutputSettings = true
         try {
@@ -3186,6 +3214,7 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
             singleFileModeEnabled.isSelected = stateService.getState().singleFileModeEnabled
             setSingleFileWorkingDirectoryText(stateService.getState().singleFileWorkingDirectory)
             setExecutableOutputDirectoryText(stateService.getState().executableOutputDirectory)
+            setExecutableFileNameText(stateService.getState().executableFileName)
             editorFontSizeSpinner.value = stateService.getState().ui.editorFontSize
             noExpectedModeEnabled.isSelected = stateService.getState().ui.noExpectedModeEnabled
             showStderrEnabled.isSelected = stateService.getState().ui.showStderrEnabled
@@ -4030,6 +4059,7 @@ class CphToolWindowPanel(private val project: Project) : JPanel(BorderLayout()),
         singleFileWorkingDirectoryChooserButton.isEnabled = !running
         executableOutputDirectoryField.isEnabled = !running
         executableOutputDirectoryChooserButton.isEnabled = !running
+        executableFileNameField.isEnabled = !running
         refreshToolbarIconButton(resetCasesButton, theme.text)
         refreshSettingsHelpButton()
         refreshSettingsTabButtons()

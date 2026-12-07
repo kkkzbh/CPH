@@ -27,6 +27,7 @@ class CphSettingsAccessibilityPlatformTest : HeavyPlatformTestCase() {
                     text.interfaceLanguage,
                     text.workingDirectory,
                     text.executableOutputDirectory,
+                    text.executableFileName,
                     text.timeLimits,
                     text.cppStandard,
                     text.compileOptions,

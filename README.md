@@ -35,7 +35,7 @@ If you mainly use CLion for contest problems, pure single-file mode is recommend
 
 Common options are under `Settings / Tools / CPH Target Runner`, including working directory, C++ standard, compiler options, output comparison mode, and shortcuts.
 
-After every successful build, CPH copies the executable to the "Executable output" directory (`.cph/bin/` by default), named after the source file: `sol.cpp` becomes `.cph/bin/sol` (`sol.exe` on Windows), so stress-testing scripts can call it at a fixed path. Set it to `$FileDir$` to place it next to the source file, or leave it empty to skip copying.
+After every successful build, CPH copies the executable to the "Executable output" directory (`.cph/bin/` by default), named after the source file: `sol.cpp` becomes `.cph/bin/sol` (`sol.exe` on Windows), so stress-testing scripts can call it at a fixed path. Set it to `$FileDir$` to place it next to the source file, or leave it empty to skip copying. If your source files are named after each problem, set "Executable name" to a fixed name such as `main` to always get `.cph/bin/main` (`main.exe` on Windows).
 
 ## Standard library modules and header acceleration
 

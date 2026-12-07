@@ -27,7 +27,7 @@ internal enum class CphExecutableExportOutcome {
 
 /**
  * Copies the executable CLion builds for a C/C++ File target to a predictable location,
- * named after the source file, so that external scripts can reference it.
+ * named after the source file or a fixed name, so that external scripts can reference it.
  */
 internal object CphExecutableExport {
     const val FILE_DIR_MACRO = "\$FileDir\$"
@@ -37,6 +37,7 @@ internal object CphExecutableExport {
         outputDirectory: String?,
         sourceFile: File,
         executable: File,
+        fileName: String? = null,
     ): File? {
         val setting = CphStateService.normalizeExecutableOutputDirectory(outputDirectory)
         if (setting.isEmpty()) return null
@@ -49,9 +50,26 @@ internal object CphExecutableExport {
         val directory = File(expanded).let { dir ->
             if (dir.isAbsolute) dir else File(projectBasePath?.takeIf { it.isNotBlank() } ?: return null, expanded)
         }
-        val name = sourceFile.nameWithoutExtension.takeIf { it.isNotEmpty() } ?: return null
-        return File(directory, name + executableSuffix(executable)).toPath().normalize().toFile()
+        val name = targetFileName(fileName, sourceFile, executable) ?: return null
+        return File(directory, name).toPath().normalize().toFile()
     }
+
+    /**
+     * A blank [fileName] names the copy after the source file. A fixed name is used as written,
+     * except that a Windows executable always ends in .exe.
+     */
+    fun targetFileName(fileName: String?, sourceFile: File, executable: File): String? {
+        val suffix = executableSuffix(executable)
+        val fixed = CphStateService.normalizeExecutableFileName(fileName)
+        if (fixed.isEmpty()) {
+            return sourceFile.nameWithoutExtension.takeIf { it.isNotEmpty() }?.plus(suffix)
+        }
+        if (!isValidFileName(fixed)) return null
+        return if (fixed.endsWith(suffix, ignoreCase = true)) fixed else fixed + suffix
+    }
+
+    fun isValidFileName(name: String): Boolean =
+        name.isNotEmpty() && name != "." && name != ".." && name.none { it == '/' || it == '\\' }
 
     fun executableSuffix(executable: File): String =
         if (executable.name.endsWith(".exe", ignoreCase = true)) ".exe" else ""
@@ -103,8 +121,14 @@ internal class CphExecutableExportService(private val project: Project) {
         val cppFile = configuration as? CppFileRunConfiguration ?: return
         if (!CphProjectActivationService.getInstance(project).isEnabled()) return
         val sourceFile = cppFile.options.sourceFile?.takeIf { it.isNotBlank() }?.let(::File) ?: return
-        val outputDirectory = CphStateService.getInstance(project).getState().executableOutputDirectory
-        val target = CphExecutableExport.resolveTarget(project.basePath, outputDirectory, sourceFile, executable) ?: return
+        val state = CphStateService.getInstance(project).getState()
+        val target = CphExecutableExport.resolveTarget(
+            project.basePath,
+            state.executableOutputDirectory,
+            sourceFile,
+            executable,
+            state.executableFileName,
+        ) ?: return
 
         synchronized(lock) {
             try {

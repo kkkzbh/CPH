@@ -77,6 +77,7 @@ internal class CphUiTexts(private val language: CphUiLanguage) {
     }
     val workingDirectory = if (zh) "工作目录配置:" else "Working directory:"
     val executableOutputDirectory = if (zh) "可执行文件输出:" else "Executable output:"
+    val executableFileName = if (zh) "可执行文件名:" else "Executable name:"
     val timeLimits = if (zh) "时间限制:" else "Time limit:"
     val cppStandard = if (zh) "C++ 标准:" else "C++ standard:"
     val compileOptions = if (zh) "编译选项:" else "Compile options:"
@@ -150,13 +151,25 @@ internal class CphUiTexts(private val language: CphUiLanguage) {
     val chooseWorkingDirectoryTooltip = if (zh) "选择工作目录" else "Choose working directory"
     val executableOutputDirectoryTooltip = if (zh) {
         """
-        编译成功后，将 C/C++ File 运行目标的可执行文件复制到此目录，文件名与源文件相同
+        编译成功后，将 C/C++ File 运行目标的可执行文件复制到此目录
         相对路径基于项目根目录；${'$'}FileDir${'$'} 表示源文件所在目录；留空则不复制
         """.trimIndent()
     } else {
         """
-        After a successful build, copies the C/C++ File run target's executable to this directory, named after the source file.
+        After a successful build, copies the C/C++ File run target's executable to this directory.
         Relative paths start at the project root; ${'$'}FileDir${'$'} is the source file's directory; leave empty to skip copying.
+        """.trimIndent()
+    }
+    val executableFileNamePlaceholder = if (zh) "与源文件同名" else "Same as the source file"
+    val executableFileNameTooltip = if (zh) {
+        """
+        复制出的可执行文件名，例如 main；留空则与源文件同名
+        Windows 上自动补全 .exe；其他系统按填写的名称使用
+        """.trimIndent()
+    } else {
+        """
+        Name of the copied executable, such as main; leave empty to name it after the source file.
+        On Windows .exe is added when missing; elsewhere the name is used as written.
         """.trimIndent()
     }
     val chooseExecutableOutputDirectoryTooltip = if (zh) "选择可执行文件输出目录" else "Choose executable output directory"
